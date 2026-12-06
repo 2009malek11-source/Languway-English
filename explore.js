@@ -1,4 +1,4 @@
-/* LanguWay English: Explore (side learning). Loaded before app.js; it only uses app.js globals when a function is called. */
+/* Languway-English: Explore (side learning). Loaded before app.js; it only uses app.js globals when a function is called. */
 const XS=()=>{const e=S.ex=S.ex||{};e.xl=e.xl||{};e.wk=e.wk||{};e.wr=e.wr||[];e.sv=e.sv||{};e.wd=e.wd||{};return e};
 let X={p:'home'},XR=null;
 function xGo(p,o){try{speechSynthesis.cancel()}catch(e){}X=Object.assign({p},o||{});draw();try{window.scrollTo(0,0)}catch(e){}}

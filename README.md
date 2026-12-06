@@ -1,3 +1,16 @@
+# Languway-English (v7)
+
+## v7 additions
+- Privacy: consent banner (`consent.js`) with equal Accept / Reject / Customize. Every request to a third-party service is blocked until the visitor allows "External services"; never allowed for children under 13.
+- Legal pages (static, English + Arabic): `privacy.html`, `terms.html`, `cookies.html`, `refunds.html`, `contact.html`. The owner's legal name/address are marked "not published yet".
+- Age screen at first start: question counts, writing length and the start level adapt to the age group; under 13 needs a parent/guardian tick. Sign-up has an explicit agreement box.
+- Support email in Settings > Support and Help: a.20.09.m.lw@gmail.com.
+- Phones: no sideways scrolling, 16px inputs (no iOS zoom), 44px touch targets, `dvh`-safe hero, zoom allowed.
+- Shimmer loading skeletons. Photo sources: Wikipedia, then Wikimedia Commons, with credit and licence link.
+- SEO: updated description and schema, `noscript` summary, `robots.txt`, `make-sitemap.py` (run it with your real domain).
+- Central platform: see `LANGUWAY-CENTRAL.md` (prepared, inactive until official settings are provided).
+
+---
 # Languway-English  (v5, CEFR edition)
 
 ## What changed in v5

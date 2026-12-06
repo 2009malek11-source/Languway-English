@@ -1,4 +1,4 @@
-/* LanguWay English: "Cedar City" story player.
+/* Languway-English: "Cedar City" story player.
    One episode per level (data in stories.js). The app draws every scene itself as inline SVG with
    faceless flat avatars (men in long modest clothes, women in hijab and a long dress), reads the lines
    aloud with the browser's text-to-speech (a different pitch for every character), shows English subtitles

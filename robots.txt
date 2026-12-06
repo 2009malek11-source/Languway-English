@@ -1,2 +1,5 @@
+# Languway-English
 User-agent: *
 Allow: /
+# Add the line below after you know your final domain (see make-sitemap.py):
+# Sitemap: https://YOUR-DOMAIN/sitemap.xml

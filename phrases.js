@@ -1,4 +1,4 @@
-/* LanguWay English: "Phrases & Idioms" section.
+/* Languway-English: "Phrases & Idioms" section.
    Everyday expressions and idioms that cannot be translated word for word, phrasal verbs, and a quick "match the meaning" quiz.
    Data format: [English, Arabic (natural meaning, not literal), meaning in simple English, example].
    Works offline. Loaded after dict2.js (which defines IDIOMS and PHV) and before app.js. Each item has audio (the browser voice, see Settings). */

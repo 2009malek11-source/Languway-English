@@ -1,4 +1,4 @@
-/* LanguWay English: Translator (Arabic <-> English). Works offline with the built-in dictionary; online services only add extra help. */
+/* Languway-English: Translator (Arabic <-> English). Works offline with the built-in dictionary; online services only add extra help. */
 let T={p:'main',q:'',ctx:'',mode:'',on:null,busy:0,lang:(function(){try{return localStorage.getItem('ef_tl')||'ar'}catch(e){return'ar'}})()};
 const TLANGS=[['ar','Arabic · العربية'],['fr','French · Français'],['es','Spanish · Español'],['de','German · Deutsch'],['it','Italian · Italiano'],['pt','Portuguese · Português'],['tr','Turkish · Türkçe'],['ur','Urdu · اردو'],['fa','Persian · فارسی'],['hi','Hindi · हिन्दी'],['bn','Bengali · বাংলা'],['ru','Russian · Русский'],['zh-CN','Chinese · 中文'],['ja','Japanese · 日本語'],['ko','Korean · 한국어'],['id','Indonesian · Bahasa Indonesia'],['sw','Swahili · Kiswahili'],['nl','Dutch · Nederlands'],['pl','Polish · Polski'],['uk','Ukrainian · Українська']];
 const tLangName=c=>(TLANGS.find(x=>x[0]==c)||[c,c])[0]==c?(TLANGS.find(x=>x[0]==c)||[c,c])[1].split(' · ')[0]:c;

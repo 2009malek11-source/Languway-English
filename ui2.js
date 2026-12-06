@@ -65,3 +65,57 @@ async function uWordPhotos(){const cards=document.querySelectorAll('.wcard:not([
   if(c[w]!==undefined){put(c[w]);continue}
   try{const r=await fetch('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(w.toLowerCase().replace(/ /g,'_')));if(!r.ok)throw 0;const j=await r.json(),u=j.type=='standard'&&j.thumbnail&&j.thumbnail.source?j.thumbnail.source:'';c[w]=u;try{sessionStorage.setItem('ef_ph',JSON.stringify(c))}catch(e){}put(u)}catch(e){break}}}
 const _uPost0=uPost;uPost=function(){_uPost0();uWordPhotos()};
+
+/* ---------- Age: the course adapts to the learner ---------- */
+const AGEQ={k1:{lesson:8,unit:10,level:24,wmin:.4},k2:{lesson:10,unit:14,level:30,wmin:.6},teen:{lesson:12,unit:18,level:36,wmin:.85},adult:{lesson:14,unit:20,level:40,wmin:1}};
+const ageGrp=a=>a<8?'k1':a<13?'k2':a<18?'teen':'adult';
+const AQ=k=>{const a=(S.set&&S.set.age)||18;return AGEQ[ageGrp(a)][k]};
+const AGEN={k1:'Little learner (4 to 7)',k2:'Young learner (8 to 12)',teen:'Teen learner (13 to 17)',adult:'Adult learner (18+)'};
+function vAge(){const a=S.set.age||'';
+ return`<h1>WELCOME</h1><div class="card agec"><h2>Tell us about you</h2><p class=mut>We use your age to choose how many questions you get, how long the writing tasks are, and where you start. You can change it later in Settings.</p>
+ <label class=fld for=ag>Your age</label><input id=ag type=number inputmode=numeric min=4 max=99 value="${a}" placeholder="For example 12" oninput="ageChk()" autocomplete=off>
+ <label class=fld for=l1>Your first language (used for translations and explanations)</label><select id=l1>${TLANGS.map(x=>`<option value="${x[0]}" ${(S.set.l1||'ar')==x[0]?'selected':''}>${esc(x[1])}</option>`).join('')}</select>
+ <div id=pcw hidden class=pcw><label class=chk><input type=checkbox id=pc><span>I am a parent or guardian, or a parent or guardian is with the learner and agrees to the <a href=privacy.html target=_blank rel=noopener>Privacy Policy</a> and <a href=terms.html target=_blank rel=noopener>Terms of Use</a>.</span></label><p class=mut>For learners under 13, external services stay switched off.</p></div>
+ <label class=chk><input type=checkbox id=tc><span>I agree to the <a href=terms.html target=_blank rel=noopener>Terms of Use</a> and the <a href=privacy.html target=_blank rel=noopener>Privacy Policy</a>. My age and progress are saved on this device (and in my account if I create one).</span></label>
+ <p id=agm class="msg bad" role=alert></p><button type=button class=btnp onclick="ageGo()">Continue ${uI('arrow')}</button></div>`}
+function ageChk(){const v=+($('#ag').value||0),w=$('#pcw');if(w)w.hidden=!(v>0&&v<13)}
+function ageGo(){const v=Math.round(+($('#ag').value||0)),m=t=>{$('#agm').textContent=t};
+ if(!(v>=4&&v<=99))return m('Please enter an age from 4 to 99.');
+ if(!$('#tc').checked)return m('Please agree to the Terms of Use and the Privacy Policy to continue.');
+ if(v<13&&!$('#pc').checked)return m('A parent or guardian must agree before a learner under 13 continues.');
+ S.set.age=v;S.set.pc=v<13;S.set.l1=$('#l1').value;try{if(typeof T!='undefined'){T.lang=S.set.l1;localStorage.setItem('ef_tl',S.set.l1)}}catch(e){}
+ window.__kid=v<13;if(window.__kid&&window.LWC&&LWC.get().ext)LWC.set({ext:false});
+ if(v<8){S.placed=1;S.start=1}  /* very young learners start with the Starter level: no placement test */
+ save();GATE=0;go(v<8?'learn':S.placed?'home':'test')}
+function privHtml(){const C=isC(USER);
+ return`<p class=mut>Your choices and your rights. Nothing here is hidden behind a hover or a small link.</p>
+ <button class=btn2 type=button onclick="LWC.open('custom')">${uI('lock')} Cookie settings</button>
+ <p class=mut>Policies: <a href=privacy.html target=_blank rel=noopener>Privacy</a> · <a href=terms.html target=_blank rel=noopener>Terms</a> · <a href=cookies.html target=_blank rel=noopener>Cookies</a> · <a href=refunds.html target=_blank rel=noopener>Refunds</a> · <a href=contact.html target=_blank rel=noopener>Contact</a></p>
+ <h3>Your age</h3><p class=mut>Age group: <b>${esc(AGEN[ageGrp(S.set.age||18)])}</b> ${S.set.age?'('+S.set.age+')':''}</p><button class=btn2 type=button onclick="S.set.age=0;save();go('home')">Change my age</button>
+ <h3>Your data</h3><button class=btn2 type=button onclick="exp()">Download my data</button>
+ <button class=btn2 type=button onclick="resetProg()">Delete data on this device</button>
+ ${C?'<button class=btn2 type=button onclick="delAcct()">Delete my account and cloud data</button>':'<p class=mut>You are not signed in: your data exists on this device only.</p>'}
+ <p class=mut>Other requests (correction, help with deletion): <a href="mailto:a.20.09.m.lw@gmail.com?subject=Privacy%20request%20-%20Languway-English">a.20.09.m.lw@gmail.com</a></p>`}
+function supportHtml(){return`<div class=supc><p class=sup__h>Support email</p><a class=sup__m href="mailto:a.20.09.m.lw@gmail.com?subject=Languway-English%20support">a.20.09.m.lw@gmail.com</a><p class=mut>Write to us about a problem, a mistake in a lesson, your account or your privacy. Please include your username (never your password).</p><a class=btn2 href="mailto:a.20.09.m.lw@gmail.com?subject=Languway-English%20support">Write an email</a> <a class=btn2 href=contact.html target=_blank rel=noopener>Business details</a></div>`}
+const _vh0=vHelp;vHelp=function(){return _vh0()+`<div class=card>${supportHtml()}</div>`};
+
+/* ---------- Photos: source chain (Wikipedia, then Wikimedia Commons) + credit + shimmer while loading ---------- */
+async function uFindPhoto(w){let c={};try{c=JSON.parse(sessionStorage.getItem('ef_ph2')||'{}')}catch(e){}if(c[w]!==undefined)return c[w];
+ const key=w.toLowerCase().replace(/ /g,'_');let r=null;
+ try{const x=await fetch('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(key));if(x.ok){const j=await x.json();if(j.type=='standard'&&j.thumbnail&&j.thumbnail.source)r={u:j.thumbnail.source,p:(j.content_urls&&j.content_urls.desktop&&j.content_urls.desktop.page)||'https://en.wikipedia.org/wiki/'+encodeURIComponent(key),s:'Wikipedia'}}}catch(e){}
+ if(!r){try{const x=await fetch('https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch='+encodeURIComponent(w+' filetype:bitmap')+'&gsrnamespace=6&gsrlimit=1&prop=imageinfo&iiprop=url&iiurlwidth=480&format=json&origin=*');if(x.ok){const j=await x.json(),p=Object.values((j.query||{}).pages||{})[0],ii=p&&p.imageinfo&&p.imageinfo[0];if(ii&&ii.thumburl)r={u:ii.thumburl,p:ii.descriptionurl,s:'Wikimedia Commons'}}}catch(e){}}
+ c[w]=r||'';try{sessionStorage.setItem('ef_ph2',JSON.stringify(c))}catch(e){}return r||''}
+const phHtml=(r,w)=>`<img class=tphoto src="${esc(r.u)}" alt="${esc(w)}" loading=lazy referrerpolicy=no-referrer width=320 height=240><small class=mut>Photo: <a href="${esc(r.p)}" target=_blank rel="noopener">${esc(r.s)}</a> (licence on that page)</small>`;
+async function uPhoto(){const el=document.getElementById('tph');if(!el||el.dataset.done)return;el.dataset.done=1;if(el.dataset.n!='1'||!(window.LWC&&LWC.ok('ext')))return;const w=el.dataset.w;if(!w||!/^[a-z' -]{2,30}$/i.test(w))return;
+ const orig=el.innerHTML;el.innerHTML='<div class="sk" role=status aria-label="Loading photo"></div>';const r=await uFindPhoto(w),cur=document.getElementById('tph');if(!cur||cur.dataset.w!=w)return;cur.innerHTML=r?phHtml(r,w):orig}
+async function uWordPhotos(){if(!(window.LWC&&LWC.ok('ext')))return;const cards=document.querySelectorAll('.wcard:not([data-ph])');for(const el of cards){el.dataset.ph=1;const w=(el.querySelector('h2')||{}).textContent,t=el.querySelector('.wpic');if(!w||!t||!/^[a-z' -]{2,24}$/i.test(w))continue;
+  const holder=document.createElement('div');holder.className='wph';holder.innerHTML='<div class="sk"></div>';const orig=t;t.replaceWith(holder);const r=await uFindPhoto(w);if(!el.isConnected)return;if(r)holder.innerHTML=phHtml(r,w);else holder.replaceWith(orig)}}
+document.addEventListener('lwconsent',()=>{try{draw()}catch(e){}});
+
+/* ---------- Notifications card ---------- */
+function notifyHtml(){const sup=LWX.notifySupported(),p=sup?Notification.permission:'unsupported',t=localStorage.getItem('ef_rt')||'18:00',ok=window.LWC&&LWC.ok('notify');
+ return`<p class=mut>Study reminders are optional and off until you turn them on. A reminder only says that it is time for a short lesson: no name, no score and nothing private on the lock screen.</p>
+ <p>Status: <b>${!sup?'Not supported on this browser':p=='granted'&&ok?'On':p=='denied'?'Blocked in your browser settings':'Off'}</b></p>
+ <label class=fld for=rt>Reminder time</label><input id=rt type=time value="${t}" onchange="localStorage.setItem('ef_rt',this.value);LWX.schedule()" style="min-height:48px;padding:0 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--cb);color:var(--tx)">
+ <div style="margin-top:12px"><button type=button class=btn2 onclick="LWX.notifyOn().then(()=>draw())">Turn on reminders</button> <button type=button class=btn2 onclick="LWX.showReminder(true)">Send a test</button> <button type=button class=btn2 onclick="localStorage.removeItem('ef_rt');LWC.set({notify:false});draw()">Turn off</button></div>
+ <p class=mut>Reminders appear while the app is open or in a background tab. Reminders when the app is closed need the central push service, which is not connected yet.</p>`}

@@ -640,3 +640,37 @@ body.qnb .app{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important
 .lvs{grid-template-columns:repeat(6,1fr)}
 @media(max-width:620px){.lvs{grid-template-columns:repeat(3,1fr)}}
 .vw h1,.lz-h h1,.lz-card h2,.wcard h2{text-transform:none!important}
+
+/* ===== v7: consent banner, age screen, support, shimmer, phone fixes ===== */
+#lwc,#lwc-ask{position:fixed;z-index:9000;left:0;right:0;bottom:0;display:flex;justify-content:center;padding:12px;padding-bottom:calc(12px + env(safe-area-inset-bottom));pointer-events:none}
+#lwc .lwc__c,#lwc-ask{pointer-events:auto;max-width:640px;width:100%;background:var(--cb);color:var(--tx);border:1px solid var(--line);border-radius:22px;box-shadow:0 20px 60px rgba(20,20,90,.4);padding:16px 18px;max-height:80dvh;overflow:auto}
+#lwc-ask{left:12px;right:12px;bottom:calc(96px + env(safe-area-inset-bottom));width:auto;max-width:560px;margin:0 auto;display:block;padding:14px 16px}
+#lwc h2{margin:0 0 6px;font-size:1.15rem}#lwc p,#lwc-ask p{margin:0 0 10px;line-height:1.5;font-size:.92rem}
+.lwc__b{display:flex;gap:8px;flex-wrap:wrap}.lwc__btn{flex:1 1 130px;min-height:48px;padding:0 14px;border-radius:14px;border:1.5px solid var(--ac);background:var(--card);color:var(--ac);font:inherit;font-weight:800;cursor:pointer}
+#lwc .lwc__btn:first-child,#lwc-ask .lwc__btn:first-child{background:var(--ac);color:#fff}
+.lwc__t{display:grid;gap:10px;margin:8px 0 12px}.lwc__t label{display:flex;gap:12px;align-items:flex-start;padding:10px;border-radius:14px;background:rgba(120,130,220,.1);min-height:48px;cursor:pointer}.lwc__t input{width:24px;height:24px;flex:none;margin-top:2px}.lwc__t small{display:block;color:var(--mut)}
+.fld{display:block;font-weight:700;margin:14px 0 6px}.agec input[type=number],.agec select{width:100%;min-height:50px;padding:0 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--cb);color:var(--tx);font:inherit}
+.chk{display:flex;gap:12px;align-items:flex-start;margin:14px 0;cursor:pointer}.chk input{width:24px;height:24px;flex:none;margin-top:2px}.pcw{padding:10px 12px;border-radius:14px;background:rgba(255,159,28,.14);margin-top:10px}
+.supc .sup__m{display:block;font-size:1.15rem;font-weight:800;color:var(--ac2);word-break:break-all;margin:4px 0 10px;min-height:44px;line-height:44px}.sup__h{font-weight:800;margin:0}
+/* shimmer loading */
+@keyframes shim{0%{background-position:-460px 0}100%{background-position:460px 0}}
+.sk,.shimmer{background:linear-gradient(90deg,rgba(120,130,200,.16) 25%,rgba(255,255,255,.55) 40%,rgba(120,130,200,.16) 60%);background-size:920px 100%;animation:shim 1.3s linear infinite;border-radius:16px;color:transparent!important}
+.sk *{visibility:hidden}.skl{display:grid;gap:14px;max-width:1040px;margin:18px auto;padding:0 14px}.skl .sk{height:56px}.skl .sk.h{height:230px;border-radius:30px}.skl .sk.c{height:120px}
+.tph.loading,.wph.loading{min-height:140px}.tph .sk,.wcard .sk{height:140px;width:100%;max-width:240px;margin:0 auto 6px}
+.bar i,.sp-bar i{background-size:200% 100%}.bar.run i{background-image:linear-gradient(90deg,#ffd447,#fff3b0,#ff9f1c,#ffd447);animation:shim2 2s linear infinite}@keyframes shim2{to{background-position:-200% 0}}
+/* phones: no sideways scroll, big enough touch targets, no iOS zoom on inputs */
+html,body{max-width:100%;overflow-x:clip}.app,.vw,.card,main{max-width:100%}img,video,iframe,svg,canvas{max-width:100%;height:auto}
+table{max-width:100%}.card table,.setp table{display:block;overflow-x:auto}
+input,select,textarea{font-size:16px!important}
+button,[role=button],.btn,.btn2,.btnp,.btng,.sayb,.row,.lnk,summary,.chip,.opt,a.btn2{min-height:44px}
+.sayb{min-width:44px;justify-content:center}.lnk{min-width:44px}.ib,.sd{min-width:44px}
+@media(hover:none){.setc:hover,.hm-more button:hover,.btnp:hover,.btn:hover{transform:none}}
+.hm-hero{min-height:min(430px,70dvh)}@media(min-width:900px){.hm-hero{min-height:340px}}
+.auth,.auth.au{margin-top:max(4vh,env(safe-area-inset-top))}
+@media print{.top2,#qn,#fab,#lwc,#lwc-ask,#mn{display:none!important}body{background:#fff!important}.card{box-shadow:none!important;break-inside:avoid}}
+input:not([type=checkbox]):not([type=radio]):not([type=range]){max-width:100%}
+.hm-banner{flex-wrap:nowrap;min-width:0}.hm-banner>div{min-width:0}.shg{width:clamp(72px,22vw,104px);margin:0 8px 0 auto}.hb-t{width:34%}
+
+#lwc .lwc__btn:first-child,#lwc-ask .lwc__btn:first-child{background:var(--card);color:var(--ac)}
+#lwc .lwc__btn,#lwc-ask .lwc__btn{border-width:2px}
+.setp input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),.set input[type=text]{width:100%;box-sizing:border-box}

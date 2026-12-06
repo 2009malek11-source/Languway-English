@@ -1,4 +1,4 @@
-/* LanguWay English: smart coach + bilingual helper brain + quick-access memory.
+/* Languway-English: smart coach + bilingual helper brain + quick-access memory.
    Loaded BEFORE app.js; everything here runs lazily (after app.js has defined S, go, hBot, ...).
    What it does:
    1. Remembers which sections the learner opens (counts + last visit) in its own localStorage key `ef_use_<user>`.
