@@ -118,14 +118,14 @@ let LSY=+(localStorage.getItem('ef_lsy_'+USER)||0);
 function setSync(s,e){if(s=='ok'){LSY=Date.now();try{localStorage.setItem('ef_lsy_'+USER,LSY)}catch(x){}}SYNC=s;SERR=e?friendly(e):'';const a=$('#syn');if(a){a.innerHTML=SIH(s);a.title=SL[s]}const b=$('#sst');if(b)b.textContent=SL[s]+(SERR?': '+SERR:'')}
 function friendly(e){const m=String((e&&e.message)||e||''),c=String((e&&(e.code||e.error_code))||''),st=e&&e.status;
   if(c=='over_request_rate_limit'||c=='over_sms_send_rate_limit'||st==429||/rate limit|too many/i.test(m))return'Too many attempts in a short time. Wait a minute and try again.';
- if(c=='invalid_credentials'||/invalid login/i.test(m))return'The username or password is not correct. Check the spelling. If you have no account yet, tap “Create an account”.';
-  if(c=='user_already_exists'||c=='email_exists'||/already registered|already been registered|already exists/i.test(m))return'This username is already taken. Choose another one, or sign in if it is yours.';
+ if(c=='invalid_credentials'||/invalid login/i.test(m))return'The e-mail or password is not correct. If you have no account yet, tap “Create an account”.';
+  if(c=='user_already_exists'||c=='email_exists'||/already registered|already been registered|already exists/i.test(m))return'This e-mail already has an account. Sign in instead.';
  if(c=='weak_password'||(/password/i.test(m)&&/(weak|at least|short|characters)/i.test(m)))return'Choose a longer password: at least 8 characters.';
- if(c=='email_address_invalid'||/email address.*invalid|invalid.*email/i.test(m))return'This username is not accepted. Use 3 to 20 letters, numbers or _.';
+ if(c=='email_address_invalid'||/email address.*invalid|invalid.*email/i.test(m))return'This e-mail address is not accepted.';
  if(c=='signup_disabled'||/signups? (not allowed|disabled)/i.test(m))return'New sign-ups are switched off in the cloud settings.';
  if(/failed to fetch|network|load failed/i.test(m))return'No connection. Check your internet and try again.';
   if(c=='same_password'||/different from the old password/i.test(m))return'Choose a password that is different from your current one.';
- if(c=='email_not_confirmed'||/not confirmed/i.test(m))return'Sign-up is not available right now. Please try again in a few minutes.';
+ if(c=='email_not_confirmed'||/not confirmed/i.test(m))return'Please confirm your e-mail first: open the link we sent you.';
  if(st===401||c=='42501'||/jwt|not authorized|permission denied/i.test(m))return'The server did not accept your sign-in on this device. Sign out and sign in again to keep saving your progress.';
  if(c=='unavailable'||st>=500)return'The server is busy right now. Wait a few seconds and try again.';
  if(/delete_my_account/i.test(m))return'Account deletion is not set up. Run the latest SUPABASE_SETUP.sql.';
@@ -133,9 +133,9 @@ function friendly(e){const m=String((e&&e.message)||e||''),c=String((e&&(e.code|
  return 'Something went wrong. Please try again.'}
 let LASTP='',PBK=0,PBUSY=0,PULLOK=0;
 async function push(){if(!sb||!SESS)return;if(!navigator.onLine){setSync('off');return}const j=jx(S);if(j===LASTP&&SYNC=='ok')return;if(PBUSY){clearTimeout(pushT);pushT=setTimeout(push,1500);return}PBUSY=1;setSync('busy');
- try{if(!PULLOK){await pull();if(!PULLOK)throw new Error('pull')}const r=await sb.from('progress').upsert({user_id:SESS.user.id,data:S,updated_at:new Date().toISOString()});if(r.error){if(r.status)r.error.status=r.status;throw r.error}LASTP=j;PBK=0;AUTHBAD=0;setSync('ok')}catch(e){AUTHBAD=(e&&(e.status===401||e.code=='42501'))?1:0;setSync(navigator.onLine?'err':'off',e);if(!/switched on/i.test(SERR)){PBK=Math.min(PBK?PBK*2:15000,300000);clearTimeout(pushT);pushT=setTimeout(push,navigator.onLine?PBK+Math.random()*PBK*.4:60000)}}finally{PBUSY=0}}
+ try{if(!PULLOK){await pull();if(!PULLOK)throw new Error('pull')}const r=await sb.rpc('site_progress_put',{p_site:'english',p_data:S});if(r.error){if(r.status)r.error.status=r.status;throw r.error}LASTP=j;PBK=0;AUTHBAD=0;setSync('ok')}catch(e){AUTHBAD=(e&&(e.status===401||e.code=='42501'))?1:0;setSync(navigator.onLine?'err':'off',e);if(!/switched on/i.test(SERR)){PBK=Math.min(PBK?PBK*2:15000,300000);clearTimeout(pushT);pushT=setTimeout(push,navigator.onLine?PBK+Math.random()*PBK*.4:60000)}}finally{PBUSY=0}}
 async function pull(){if(!sb||!SESS)return false;setSync('busy');
- const r=await sb.from('progress').select('data').eq('user_id',SESS.user.id).maybeSingle();if(r.error){if(r.status)r.error.status=r.status;AUTHBAD=(r.error.status===401||r.error.code=='42501')?1:0;throw r.error}AUTHBAD=0;PULLOK=1;
+ const r0=await sb.rpc('site_progress_get',{p_site:'english'});const r={error:r0.error,status:r0.status,data:(r0.data&&typeof r0.data=='object'&&Object.keys(r0.data).length)?{data:r0.data}:null};if(r.error){if(r.status)r.error.status=r.status;AUTHBAD=(r.error.status===401||r.error.code=='42501')?1:0;throw r.error}AUTHBAD=0;PULLOK=1;
  const rc=clean(r.data&&r.data.data),m=mergeS(S,rc),chL=jx(m)!==jx(S),chR=!r.data||jx(m)!==jx(rc);S=m;persist();
  if(chR)await push();else{LASTP=jx(S);setSync('ok')}return chL}
 async function syncNow(){if(!sb||!SESS)return;try{if(await pull()&&!INQ&&!(V=='explore'&&X&&X.p=='run')&&V!='story'&&V!='test')draw()}catch(e){setSync(navigator.onLine?'err':'off',e)}}
@@ -164,29 +164,29 @@ const UEM=u=>u+'@languway.app',UNAME=()=>((EMAIL||'').split('@')[0]||'');
 async function signInRetry(em,pw,n){let r;for(let i=0;i<n;i++){r=await sb.auth.signInWithPassword({email:em,password:pw});if(!r.error)return r;const er=r.error,retry=er.code=='invalid_credentials'?i<2:(er.status>=500||er.status===0||/fetch|network|timeout|retryable/i.test((er.name||'')+(er.message||'')));if(!retry||i>=n-1)break;await new Promise(z=>setTimeout(z,600+Math.random()*900+i*700))}return r}
 async function cauth(){const g=id=>($(id)||{}).value||'',un=g('#au').trim().toLowerCase(),pw=g('#ap'),pw2=g('#ap2'),nm=g('#an').trim();
  if(AM=='up'&&!(($('#atc')||{}).checked))return msg('Please agree to the Terms of Use and the Privacy Policy to create an account.');
- if(!/^[a-z0-9_]{3,20}$/.test(un))return msg('Username: 3 to 20 letters, numbers or underscore (_). No spaces.');
+ if(!/^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/.test(un))return msg('Enter a valid e-mail address.');
  if(AM=='up'){if(!nm)return msg('Enter your name.');if(pw.length<8)return msg('Password must have at least 8 characters.');if(pw!==pw2)return msg('The two passwords do not match.')}
  else if(!pw)return msg('Enter your password.');
  const rm=$('#arm');if(AM=='in'&&rm){REM=!!rm.checked;try{localStorage.setItem('ef_rem',REM?'1':'0')}catch(e){}}
  else if(AM=='up'){REM=true;try{localStorage.setItem('ef_rem','1')}catch(e){}}
  busy(true);try{
-  const em=UEM(un);let r;
+  const em=un;let r;
   if(AM=='up'){
-   let code='';
-   try{const fr=await sb.functions.invoke('signup',{body:{username:un,password:pw,name:nm.slice(0,30)}});
-    if(fr&&fr.error){const rs=fr.error.context;if(rs&&typeof rs.json=='function'){try{code=(await rs.json()).error||'failed'}catch(x){code='failed'}}else code='unavailable'}}catch(x){code='unavailable'}
-   if(code=='exists')return msg('This username is already taken. Choose another one.');
-   if(code=='invalid_username')return msg('Username: 3 to 20 letters, numbers or underscore (_). No spaces.');
-   if(code=='weak_password')return msg('Password must have at least 8 characters.');
-   if(code=='rate_limited')return msg('Too many new accounts were created from this network. Please try again in an hour.');
-   if(code){/* fallback: ordinary sign-up (works when “Confirm email” is off) */
-    const s=await sb.auth.signUp({email:em,password:pw,options:{data:{name:nm.slice(0,30),username:un}}});
-    if(s.error&&!/already|exists/i.test(s.error.message||''))throw s.error;
-    if(s.data&&s.data.user&&s.data.user.identities&&s.data.user.identities.length==0)return msg('This username is already taken. Choose another one.')}
-   r=await signInRetry(em,pw,4);if(r.error)throw r.error}
+   const s2=await sb.auth.signUp({email:em,password:pw,options:{data:{name:nm.slice(0,30),site:'english'},emailRedirectTo:RED()}});
+   if(s2.error)throw s2.error;
+   if(s2.data&&s2.data.user&&s2.data.user.identities&&s2.data.user.identities.length==0)return msg('This e-mail already has an account. Sign in instead.');
+   if(!(s2.data&&s2.data.session)){msg('We sent a confirmation link to your e-mail. Open it, then come back and sign in.',1);return}
+   r={data:{session:s2.data.session}}}
+
   else{r=await signInRetry(em,pw,3);if(r.error)throw r.error}
   await onSignedIn(r.data.session)
  }catch(e){msg(friendly(e))}finally{busy(false)}}
+async function forgotPw(){const em=(($('#au')||{}).value||'').trim().toLowerCase();if(!/^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/.test(em))return msg('Type your e-mail address above first.');
+ try{const r=await sb.auth.resetPasswordForEmail(em,{redirectTo:RED()});if(r.error)throw r.error;msg('If this e-mail has an account, a reset link is on its way.',1)}catch(e){msg(friendly(e))}}
+async function recoverFromUrl(){try{const h=new URLSearchParams(location.hash.replace(/^#/,''));if(h.get('type')!='recovery'||!h.get('access_token')||!sb)return;
+ history.replaceState(null,'',location.pathname+location.search);PWF=1;const r=await sb.auth.setSession({access_token:h.get('access_token'),refresh_token:h.get('refresh_token')||''});if(r.error)throw r.error;
+ const np=prompt('Enter your new password (8 or more characters):');if(np&&np.length>=8){const u=await sb.auth.updateUser({password:np});alert(u.error?'Could not change the password. Request a new link.':'Password changed.')}
+ PWF=0;if(r.data&&r.data.session)await onSignedIn(r.data.session)}catch(e){PWF=0}}
 /* Password change in Settings: current password, then the new one (typed twice). */
 let CPM='',CPK=0,SO={},PWF=0;
 function cpSet(m,k){CPM=m;CPK=k;const e=$('#cpm');if(e){e.textContent=m;e.className='msg '+(k?'ok':'bad')}}
@@ -197,7 +197,7 @@ async function cpDone(){const o=g=>(($(g)||{}).value)||'',cur=o('#cpo'),pw=o('#c
   ['#cpo','#cpn','#cpn2'].forEach(x=>{const e=$(x);if(e)e.value=''});cpSet('Password changed.',1)}catch(e){cpSet(e&&e.code=='invalid_credentials'?'Your current password is not correct.':friendly(e),0)}finally{setTimeout(()=>{PWF=0},1500)}}
 function cpHtml(){return`<div class=cpx><h3>Change password</h3><input id=cpo type=password autocomplete=current-password placeholder="Current password"><input id=cpn type=password autocomplete=new-password placeholder="New password (6+ characters)"><input id=cpn2 type=password autocomplete=new-password placeholder="New password again"><p id=cpm class="msg ${CPK?'ok':'bad'}" role=alert>${esc(CPM)}</p><button class=btn2 type=button onclick="cpDone()">Save new password</button></div>`}
 /* ---------- Auth page: ONE form with three modes (in / up / fg). Changing mode sweeps a blade across the card and swaps the mode while the blade covers it. ---------- */
-const AUT={in:['Welcome <em>back.</em>','Sign in with your username.'],up:['Start <em>learning.</em>','Create your free account in a few seconds.']};
+const AUT={in:['Welcome <em>back.</em>','Sign in with your LANGUWAY ID (e-mail).'],up:['Start <em>learning.</em>','Create your free account in a few seconds.']};
 let AUB=0;
 function auSet(m){AM=m;const r=$('#authx');if(!r||!r.dataset)return;r.dataset.mode=m;const t=AUT[m]||AUT.in,h=$('#aut'),s=$('#aus2');if(h)h.innerHTML=t[0];if(s)s.textContent=t[1];
  const p=$('#ap');if(p){p.setAttribute('autocomplete',m=='up'?'new-password':'current-password');p.type='password';const e=$('#aey');if(e){e.textContent='Show';e.setAttribute('aria-pressed','false')}auStr(p.value)}}
@@ -258,16 +258,16 @@ function authView(L){
  <div class=au__head><img class=au__logo src=logo-light.png alt="" width=46 height=46><h3 class=au__title id=aut>${t[0]}</h3><p class=au__sub id=aus2>${t[1]}</p></div>
  <form class=au__form onsubmit="${L?'localAuth':'cauth'}();return false" novalidate>
   <div class=au__row data-m=up><label for=an>Your name</label><input id=an maxlength=30 autocomplete=name enterkeyhint=next placeholder="What should we call you?"></div>
-  <div class=au__row><label for=au>Username</label><input id=au maxlength=20 autocomplete=username autocapitalize=none autocorrect=off spellcheck=false enterkeyhint=next placeholder="letters, numbers, _"></div>
+  <div class=au__row><label for=au>E-mail</label><input id=au type=email maxlength=190 autocomplete=email autocapitalize=none autocorrect=off spellcheck=false enterkeyhint=next placeholder="name@example.com"></div>
   <div class=au__row><label for=ap>Password</label><div class=au__pw><input id=ap type=password ${L?'':'oninput="auStr(this.value)"'} autocomplete="${m=='up'?'new-password':'current-password'}" enterkeyhint=${m=='up'?'next':'go'} placeholder="${m=='up'?'Create a password (6+)':'Your password'}"><button type=button class=au__eye id=aey onclick="auEye()" aria-pressed=false aria-label="Show or hide password">Show</button></div>
    <div class=au__meter id=aum data-m=up><i></i><i></i><i></i><i></i></div><p class=au__hint id=auh data-m=up>Use 8 or more characters. Letters and numbers make it stronger.</p></div>
   <div class=au__row data-m=up><label for=ap2>Confirm password</label><input id=ap2 type=password autocomplete=new-password enterkeyhint=go placeholder="Type the password again"></div>
   <label class=au__rm data-m=in><input type=checkbox id=arm ${REM?'checked':''} onchange="$('#armh').textContent=this.checked?'You will stay signed in on this device.':'You will be signed out when you close the browser.'"><span>Remember me</span></label><p class="au__rmh" data-m=in id=armh role=status>${REM?'You will stay signed in on this device.':'You will be signed out when you close the browser.'}</p>
   <p id=ae class="msg bad" role=alert aria-live=polite>${esc(AMSG)}</p>
   <button class=au__go id=ago type=submit><span data-m=in>Sign in</span><span data-m=up>Create account</span><i class=au__spin></i></button>
-  <p class=au__sw data-m=in>New here? <button type=button class=lnk onclick="auGo('up',1)">Create an account</button></p>
+  <p class=au__sw data-m=in><button type=button class=lnk onclick="forgotPw()">Forgot your password?</button></p><p class=au__sw data-m=in>New here? <button type=button class=lnk onclick="auGo('up',1)">Create an account</button></p>
   <p class=au__sw data-m=up>Already have an account? <button type=button class=lnk onclick="auGo('in',1)">Sign in</button></p>
-  <p class="au__hint" data-m=up>There is no email, so keep your username and password safe: they cannot be reset.</p><label class="au__rm" data-m=up><input type=checkbox id=atc><span>I agree to the <a href=terms.html target=_blank rel=noopener>Terms of Use</a> and the <a href=privacy.html target=_blank rel=noopener>Privacy Policy</a>. My name, username and progress are saved to run my account.</span></label>
+  <p class="au__hint" data-m=up>We send a confirmation link to this e-mail. The same LANGUWAY ID works on all LANGUWAY sites.</p><label class="au__rm" data-m=up><input type=checkbox id=atc><span>I agree to the <a href=terms.html target=_blank rel=noopener>Terms of Use</a> and the <a href=privacy.html target=_blank rel=noopener>Privacy Policy</a>. My name, e-mail and progress are saved to run my account.</span></label>
  </form>
  <div class=au__foot data-m="in up">${GBTN()}${L?'<p class=mut>Cloud sign-in is not set up, so accounts are stored on this device only.</p>':''}</div>
  <div class=au__band id=aub aria-hidden=true><span class="band__edge band__edge--trail"></span><div class=band__inner><div class=band__page><div class="au__head au__head--band"><img class=au__logo src=logo-light.png alt="" width=46 height=46><h3 class=au__title id=abt></h3><p class=au__sub id=abs></p></div></div></div><span class="band__edge band__edge--lead"></span></div>
@@ -783,8 +783,8 @@ const certBg=()=>{let p='';for(let k=0;k<14;k++){let d='M0 '+(50+k*6);for(let x=
 const certSeal=(kind)=>`<svg class=cert__seal viewBox="0 0 120 120" role=img aria-label="Languway-English official seal"><defs><path id=sealc d="M60 60 m-47 0 a47 47 0 1 1 94 0 a47 47 0 1 1 -94 0"/></defs><circle cx=60 cy=60 r=57 class=s1 /><circle cx=60 cy=60 r=52 class=s2 /><circle cx=60 cy=60 r=34 class=s2 /><text class=s3><textPath href="#sealc" startOffset="0">LANGUWAY ENGLISH ✦ ${kind=='course'?'COURSE COMPLETED':'LEVEL COMPLETED'} ✦ OFFICIAL SEAL ✦</textPath></text><path class=s4 d="m60 36 6.2 12.6 13.8 2-10 9.8 2.4 13.8L60 67.6l-12.4 6.6L50 60.4l-10-9.8 13.8-2z"/><text x=60 y=88 text-anchor=middle class=s5>LW</text></svg>`;
 async function certGet(kind,n){const key=kind+n;if(CERT[key]||CERTB[key]===1)return;CERTB[key]=1;
  try{if(!sb||!SESS)throw new Error('offline');try{await push()}catch(e){}
-  const r=await sb.rpc('issue_certificate',{p_kind:kind,p_level:n});if(r.error)throw r.error;CERT[key]=r.data;CERTB[key]=0}
- catch(e){CERTB[key]=0;CERT[key+'e']=String((e&&e.message)||e).includes('not_earned')?'The server has not seen your finished level yet. Open Settings, tap Save now, and try again.':'Could not reach the server. Connect to the internet and try again.'}
+  const r=await sb.rpc('site_issue_cert',{p_site:'english',p_kind:kind=='course'?'final':'level',p_n:n});if(r.error)throw r.error;if(!r.data||!r.data.ok)throw new Error((r.data&&r.data.error)||'not_enabled');CERT[key]=r.data;CERTB[key]=0}
+ catch(e){CERTB[key]=0;CERT[key+'e']=String((e&&e.message)||e).includes('not_enabled')?'Verified certificates are not switched on yet. Your progress is saved; certificates will be issued once they are enabled.':'Could not reach the server. Connect to the internet and try again.'}
  if(V=='cert')draw()}
 function certView(kind,n){const key=kind+n,c=CERT[key],er=CERT[key+'e'],course=kind=='course';
  if(!c&&!er&&sb&&SESS&&!CERTB[key])certGet(kind,n);
@@ -798,7 +798,7 @@ async function certVerify(){const el=$('#cv'),out=$('#cvo');if(!el||!out)return;
  if(!/^LW-[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/.test(code)){out.innerHTML='<p class=cert__warn>The code looks like LW-XXXX-XXXX-XXXX.</p>';return}
  if(!sb){out.innerHTML='<p class=cert__warn>Verification needs the online service, which is not available now.</p>';return}
  out.textContent='Checking…';
- try{const r=await sb.rpc('verify_certificate',{p_code:code});if(r.error)throw r.error;const d=r.data||{};
+ try{const r=await sb.rpc('site_verify_cert',{p_site:'english',p_code:code});if(r.error)throw r.error;const d=r.data&&r.data.ok?{valid:true,holder:r.data.name,kind:r.data.kind=='final'?'course':'level',level:r.data.n,score:0,issued_at:r.data.issued}:{};
   out.innerHTML=d.valid?`<p class=cert__ok>✔ Valid certificate</p><p><b>${esc(d.holder)}</b><br>${d.kind=='course'?'Full course completed (average '+(+d.score)+'%)':'Level '+(+d.level)+' · '+esc(LV[(+d.level)-1]||'')+' (score '+(+d.score)+'%)'}<br>Issued ${esc(certDate(d.issued_at))}</p>`:'<p class=cert__warn>✖ No certificate with this code exists. It may be forged or mistyped.</p>'}
  catch(e){out.innerHTML='<p class=cert__warn>Could not check now. Connect to the internet and try again.</p>'}}
 function vCert(){const n=A,earned=Object.keys(S.lt).map(Number).filter(k=>k>=1&&k<=NLV&&S.lt[k]>=PASS).sort((x,y)=>x-y),all=earned.length>=NLV;
@@ -861,6 +861,7 @@ function vHelp(){const q=[['How do I start?','Create an account, take the placem
  if(sb){
   $('#app').innerHTML='<div class="card auth"><p class=mut>Loading…</p></div>';
   sb.auth.onAuthStateChange((ev,ses)=>{setTimeout(()=>{if(PWF)return;if(ev=='SIGNED_IN'&&ses)onSignedIn(ses);else if(ev=='SIGNED_OUT'&&SESS)forget();else if(ev=='TOKEN_REFRESHED'&&ses){SESS=ses;keepTok()}},0)});
+  await recoverFromUrl();
   let ses=null;try{ses=(await sb.auth.getSession()).data.session}catch(e){}
   if(!ses&&isC(USER)){try{const t=JSON.parse(localStorage.getItem('ef_tok')||sessionStorage.getItem('ef_tok')||'null');if(t&&t.r){const r=await sb.auth.setSession({access_token:t.a,refresh_token:t.r});ses=(r&&r.data&&r.data.session)||null}}catch(e){}}
   if(ses)await onSignedIn(ses);
