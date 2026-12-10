@@ -94,9 +94,15 @@ const isC=u=>/^c_/.test(u||''),isG=u=>u==='guest';let AUTHV=0;
 if(isC(USER)&&!CFGOK)USER='';if(CFGOK&&!isC(USER)&&USER!=='guest')USER='';
 let REM=true;try{REM=localStorage.getItem('ef_rem')!=='0'}catch(e){}
 const MEMST={};
-const STG={getItem:k=>{try{const v=localStorage.getItem(k);if(v!=null)return v}catch(e){}try{const v=sessionStorage.getItem(k);if(v!=null)return v}catch(e){}return k in MEMST?MEMST[k]:null},
- setItem:(k,v)=>{MEMST[k]=v;try{(REM?localStorage:sessionStorage).setItem(k,v);(REM?sessionStorage:localStorage).removeItem(k)}catch(e){try{sessionStorage.setItem(k,v)}catch(x){}}},
- removeItem:k=>{delete MEMST[k];try{localStorage.removeItem(k)}catch(e){}try{sessionStorage.removeItem(k)}catch(e){}}};
+/* One LANGUWAY ID for all sites: the library's session is kept in the shared key 'lg.central.sess' (same format as MAIN, German and Spanish), so signing in on one site signs you in on the others. */
+const SHK='lg.central.sess',ISAUTHK=k=>/^sb-.+-auth-token$/.test(k);
+const b64d=t=>{try{return JSON.parse(decodeURIComponent(escape(atob(t.replace(/-/g,'+').replace(/_/g,'/')))))}catch(e){return{}}};
+function shGet(){try{const x=JSON.parse(localStorage.getItem(SHK)||'null');if(!x||!x.access||!x.refresh)return null;const c=b64d(String(x.access).split('.')[1]||''),exp=Math.floor((x.exp+30000)/1000);
+ return JSON.stringify({access_token:x.access,refresh_token:x.refresh,expires_at:exp,expires_in:Math.max(0,exp-Math.floor(Date.now()/1000)),token_type:'bearer',user:{id:c.sub||'',aud:'authenticated',role:'authenticated',email:x.email||c.email||'',user_metadata:c.user_metadata||{name:x.name||''},app_metadata:c.app_metadata||{},identities:[],created_at:''}})}catch(e){return null}}
+function shSet(v){try{const s=JSON.parse(v);if(!s||!s.access_token)return;const u=s.user||{},md=u.user_metadata||{};localStorage.setItem(SHK,JSON.stringify({access:s.access_token,refresh:s.refresh_token,exp:(s.expires_at||Math.floor(Date.now()/1000)+3600)*1000-30000,email:u.email||'',name:md.name||md.full_name||''}))}catch(e){}}
+const STG={getItem:k=>{if(ISAUTHK(k))return shGet();try{const v=localStorage.getItem(k);if(v!=null)return v}catch(e){}try{const v=sessionStorage.getItem(k);if(v!=null)return v}catch(e){}return k in MEMST?MEMST[k]:null},
+ setItem:(k,v)=>{if(ISAUTHK(k)){shSet(v);return}MEMST[k]=v;try{(REM?localStorage:sessionStorage).setItem(k,v);(REM?sessionStorage:localStorage).removeItem(k)}catch(e){try{sessionStorage.setItem(k,v)}catch(x){}}},
+ removeItem:k=>{if(ISAUTHK(k)){try{localStorage.removeItem(SHK)}catch(e){}return}delete MEMST[k];try{localStorage.removeItem(k)}catch(e){}try{sessionStorage.removeItem(k)}catch(e){}}};
 let sb=null,SESS=null,EMAIL='',PROV='',SYNC=CFGOK?'idle':'local',SERR='',REC=0,AM='in',AMSG='',pushT=0;
 /* Every database request carries the signed-in user's own token. Some browsers failed to hand the stored session to the library, so requests went out with only the public key and the server refused them (progress was not saved). */
 let AUTHBAD=0;
@@ -172,7 +178,7 @@ async function cauth(){const g=id=>($(id)||{}).value||'',un=g('#au').trim().toLo
  busy(true);try{
   const em=un;let r;
   if(AM=='up'){
-   const s2=await sb.auth.signUp({email:em,password:pw,options:{data:{name:nm.slice(0,30),site:'english'},emailRedirectTo:RED()}});
+   const s2=await sb.auth.signUp({email:em,password:pw,options:{data:{name:nm.slice(0,30),site:'english',consent_version:'draft-1',consent_at:new Date().toISOString()},emailRedirectTo:RED()}});
    if(s2.error)throw s2.error;
    if(s2.data&&s2.data.user&&s2.data.user.identities&&s2.data.user.identities.length==0)return msg('This e-mail already has an account. Sign in instead.');
    if(!(s2.data&&s2.data.session)){msg('We sent a confirmation link to your e-mail. Open it, then come back and sign in.',1);return}
@@ -580,8 +586,8 @@ function startSec(id,i){const l=LM[id];POOL=lvWords(l.lv);let qs;
  else qs=sh(l.l).slice(0,4).map(lsq);
  runQuiz(qs,SEC[i][1]+' · '+l.t,pct=>{const ok=pct>=67;if(ok){setSec(id,i);S.days[today()]=S.days[today()]||0}
   return`<h1>${pct}%</h1>${ok?cele('Well done'+nmS()+'!',SEC[i][1]+' complete.'):'<p>You need 2 correct answers out of 3. Look at the mistakes and try again.</p>'}<button class=btn onclick="P=${ok?i+1:i};go('lesson',${id});P=${ok?i+1:i};draw()">${ok?(i<3?'Next: '+SEC[i+1][1]:'Go on'):'Try again'}</button> <button class=btn2 onclick="OL=${l.lv};go('learn')">Learning map</button>`})}
-function startLesson(id){const l=LM[id];POOL=lvWords(l.lv);
- runQuiz(sh([...sh(l.w).map(mc),lsq(rnd(l.l)),lsq(rnd(l.l)),tw(l.w[2]),dsq(dsOf(l)),ordQ(l.s),rdq(l,Math.random()*3|0)]),l.t,pct=>{const ok=pct>=PASS;if(ok){S.done[id]=Math.max(S.done[id]||0,pct);S.days[today()]=(S.days[today()]||0)+1;l.w.forEach(w=>{if(!S.vocab[w.en])S.vocab[w.en]={ar:w.ar,box:0,due:Date.now(),t:Date.now()}});save()}
+function startLesson(id){const l=LM[id];POOL=lvWords(l.lv);try{window.LWStats&&LWStats.track('lesson_open',{id:'L'+id})}catch(e){}
+ runQuiz(sh([...sh(l.w).map(mc),lsq(rnd(l.l)),lsq(rnd(l.l)),tw(l.w[2]),dsq(dsOf(l)),ordQ(l.s),rdq(l,Math.random()*3|0)]),l.t,pct=>{const ok=pct>=PASS;try{window.LWStats&&LWStats.track(ok?'lesson_done':'quiz_done',{id:'L'+id,sc:pct,tg:PASS})}catch(e){}if(ok){S.done[id]=Math.max(S.done[id]||0,pct);S.days[today()]=(S.days[today()]||0)+1;l.w.forEach(w=>{if(!S.vocab[w.en])S.vocab[w.en]={ar:w.ar,box:0,due:Date.now(),t:Date.now()}});save()}
   const nx=ok&&l.n<3?`<button class=btn onclick="P=0;go('lesson',${id+1})">Next lesson</button> `:ok&&l.n==3?`<button class=btn onclick="go('gram',${l.gu})">Next: Grammar rule</button> `:'';
   return`<h1>${pct}%</h1>${ok?cele('Well done'+nmS()+'!','Lesson passed. The words were added to your Review list.'):'<p>You need 80% to pass. Review the lesson and try again.</p>'}${nx}<button class=btn2 onclick="P=0;go('lesson',${id})">Back to lesson</button> <button class=btn2 onclick="OL=${l.lv};go('learn')">Learning map</button>`})}
 function startUT(gu){if(needTest())return;const n=lvOf(gu);POOL=lvWords(n);const lz=LS.filter(l=>l.gu==gu),ws=sh(lz.flatMap(l=>l.w));
